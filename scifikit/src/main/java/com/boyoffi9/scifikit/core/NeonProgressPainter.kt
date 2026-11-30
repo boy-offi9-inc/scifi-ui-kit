@@ -57,6 +57,7 @@ class NeonProgressPainter {
         typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         letterSpacing = 0.08f
     }
+    private val ellipPaint = android.text.TextPaint(textPaint)
 
     init { shown = progress }
 
@@ -196,7 +197,10 @@ class NeonProgressPainter {
                 val pct = "%05.1f%%".format(show * 100f)
                 canvas.drawText(pct, barRight, baseline, textPaint)
                 val availW = width - textPaint.measureText(pct) - s * 4f
-                if (availW > 0f) labelText = TextUtils.ellipsize(labelText, textPaint, availW, TextUtils.TruncateAt.END).toString()
+                if (availW > 0f) {
+                    ellipPaint.textSize = textSizePx
+                    labelText = TextUtils.ellipsize(labelText, ellipPaint, availW, TextUtils.TruncateAt.END).toString()
+                }
             }
             if (label.isNotEmpty()) {
                 textPaint.textAlign = Paint.Align.LEFT

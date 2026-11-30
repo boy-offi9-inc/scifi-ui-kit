@@ -46,6 +46,7 @@ class NeonAlertPainter {
         typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         letterSpacing = 0.16f
     }
+    private val ellipPaint = android.text.TextPaint(textPaint)
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val chevronPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -211,9 +212,10 @@ class NeonAlertPainter {
         val cw = textH * 0.34f
         val chevronsW = if (chevrons) cw * 3.3f else 0f
         val availW = r - textX - s * 2f - chevronsW
-        val shownText = if (availW > 0f)
-            TextUtils.ellipsize(text.uppercase(), textPaint, availW, TextUtils.TruncateAt.END).toString()
-        else ""
+        val shownText = if (availW > 0f) {
+            ellipPaint.textSize = textSizePx
+            TextUtils.ellipsize(text.uppercase(), ellipPaint, availW, TextUtils.TruncateAt.END).toString()
+        } else ""
         textPaint.textAlign = Paint.Align.LEFT
         textPaint.color = labelColor
         canvas.drawText(shownText, textX, baseline, textPaint)

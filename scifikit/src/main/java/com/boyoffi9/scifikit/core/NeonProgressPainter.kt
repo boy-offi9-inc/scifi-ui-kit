@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
+import android.text.TextUtils
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
@@ -29,8 +30,11 @@ class NeonProgressPainter {
     var showPercent: Boolean = true
     var ticks: Int = 8
     var warning: Float = 0.85f        // >= this turns the bar red
-    var segmented: Boolean = false    // LED-segment look instead of a continuous slab
+    var segmented: Boolean = false    // legacy alias for FillStyle.Cells
     var animate: Boolean = true
+
+    enum class FillStyle { Slab, Cells, Hatch }
+    var style: FillStyle = FillStyle.Slab
 
     /** Smoothly displayed progress (lags [progress] for animated fills). */
     private var shown: Float = 0f
@@ -70,6 +74,7 @@ class NeonProgressPainter {
         val p = progress.coerceIn(0f, 1f)
         shown = if (animate) shown + (p - shown) * 0.25f else p
         val show = shown.coerceIn(0f, 1f)
+        val effectiveStyle = if (segmented && style == FillStyle.Slab) FillStyle.Cells else style
 
         textPaint.textSize = textSizePx
         val fm = textPaint.fontMetrics
@@ -133,8 +138,10 @@ class NeonProgressPainter {
             corePaint.strokeWidth = s * 0.9f
             corePaint.color = withAlpha(color, 0.95f * glow * warnPulse)
             canvas.drawLine(innerL, midY, fillRight - chamfer * 0.6f, midY, corePaint)
-            if (segmented) {
+            if (effectiveStyle == FillStyle.Cells) {
                 drawSegments(canvas, innerL, innerR, barTop + s, barBottom - s, show, color, nowMs, warnPulse)
+            } else if (effectiveStyle == FillStyle.Hatch) {
+                drawHatch(canvas, innerL, innerR, barTop + s, barBottom - s, show, color, warnPulse)
             } else if (animate) {
                 // Angled bands give the fill a metered look; the most recent
                 // band is brightest so the bar reads as charging forward.
@@ -178,19 +185,64 @@ class NeonProgressPainter {
             }
         }
 
-        // Label row above the bar.
+        // Label row above the bar. The label is ellipsized so it can never run
+        // into the percent readout on the right edge.
         if (showPercent || label.isNotEmpty()) {
             val baseline = barTop - gap
+            var labelText = label.uppercase()
+            if (showPercent && label.isNotEmpty()) {
+                textPaint.textAlign = Paint.Align.RIGHT
+                textPaint.color = color
+                val pct = "%05.1f%%".format(show * 100f)
+                canvas.drawText(pct, barRight, baseline, textPaint)
+                val availW = width - textPaint.measureText(pct) - s * 4f
+                if (availW > 0f) labelText = TextUtils.ellipsize(labelText, textPaint, availW, TextUtils.TruncateAt.END).toString()
+            }
             if (label.isNotEmpty()) {
                 textPaint.textAlign = Paint.Align.LEFT
                 textPaint.color = labelColor
-                canvas.drawText(label.uppercase(), barLeft, baseline, textPaint)
+                canvas.drawText(labelText, barLeft, baseline, textPaint)
             }
-            if (showPercent) {
-                textPaint.textAlign = Paint.Align.RIGHT
-                textPaint.color = color
-                canvas.drawText("%05.1f%%".format(show * 100f), barRight, baseline, textPaint)
-            }
+        }
+    }
+
+    /**
+     * Hatched fill: vertical dash blocks marching toward an arrowhead at the
+     * leading edge — the neon-progress mockup look. Drawn inside the slab so
+     * the existing slab glow stays underneath.
+     */
+    private fun drawHatch(
+        canvas: Canvas,
+        left: Float,
+        right: Float,
+        top: Float,
+        bottom: Float,
+        show: Float,
+        color: Int,
+        pulse: Float,
+    ) {
+        val s = strokePx
+        val band = s * 5f
+        val gap = band * 0.55f
+        val fillRight = left + (right - left) * show
+        var x = left
+        while (x < fillRight - band) {
+            segPaint.color = withAlpha(color, 0.75f * glow * pulse)
+            canvas.drawRect(x, top, min(x + band, fillRight), bottom, segPaint)
+            x += band + gap
+        }
+        // Arrowhead at the leading edge.
+        val cy = (top + bottom) / 2f
+        val half = (bottom - top) * 0.4f
+        val headW = min(s * 6f, (fillRight - left) * 0.2f)
+        if (headW > s) {
+            shapePath.reset()
+            shapePath.moveTo(fillRight - headW * 0.4f, cy - half)
+            shapePath.lineTo(fillRight + headW * 0.6f, cy)
+            shapePath.lineTo(fillRight - headW * 0.4f, cy + half)
+            shapePath.close()
+            segPaint.color = withAlpha(color, 0.95f * glow * pulse)
+            canvas.drawPath(shapePath, segPaint)
         }
     }
 

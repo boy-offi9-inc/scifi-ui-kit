@@ -51,7 +51,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.github.boy-offi9-inc"
                 artifactId = "scifikit"
-                version = "0.15.1"
+                version = "0.16.0"
             }
         }
     }

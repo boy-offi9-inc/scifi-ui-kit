@@ -140,6 +140,11 @@
         <attr name="sfAccentColor" />
         <attr name="sfWarningColor" format="color" />
         <attr name="sfProgressSegmented" format="boolean" />
+        <attr name="sfProgressStyle">
+            <enum name="slab" value="0" />
+            <enum name="cells" value="1" />
+            <enum name="hatch" value="2" />
+        </attr>
     </declare-styleable>
 
     <declare-styleable name="NeonBadgeView">
@@ -169,6 +174,11 @@
         </attr>
         <attr name="sfGaugeSweep" format="float" />
         <attr name="sfGaugeTicks" format="integer" />
+        <attr name="sfGaugeStyle">
+            <enum name="dial" value="0" />
+            <enum name="ring" value="1" />
+            <enum name="burst" value="2" />
+        </attr>
         <attr name="sfGaugeWarningAt" format="float" />
         <attr name="sfAccentColor" />
     </declare-styleable>

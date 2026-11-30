@@ -34,6 +34,10 @@ class NeonProgressView @JvmOverloads constructor(
         get() = painter.warningColor
         set(value) { painter.warningColor = value; invalidate() }
 
+    var style: NeonProgressPainter.FillStyle
+        get() = painter.style
+        set(value) { painter.style = value; invalidate() }
+
     init {
         setWillNotDraw(false)
         val density = context.resources.displayMetrics.density
@@ -54,6 +58,11 @@ class NeonProgressView @JvmOverloads constructor(
             painter.ticks = getInt(R.styleable.NeonProgressView_sfTicks, painter.ticks)
             painter.showPercent = getBoolean(R.styleable.NeonProgressView_sfShowPercent, true)
             painter.segmented = getBoolean(R.styleable.NeonProgressView_sfProgressSegmented, false)
+            painter.style = when (getInt(R.styleable.NeonProgressView_sfProgressStyle, 0)) {
+                1 -> NeonProgressPainter.FillStyle.Cells
+                2 -> NeonProgressPainter.FillStyle.Hatch
+                else -> NeonProgressPainter.FillStyle.Slab
+            }
             painter.accentColor = getColor(R.styleable.NeonProgressView_sfAccentColor, painter.accentColor)
             painter.warningColor = getColor(R.styleable.NeonProgressView_sfWarningColor, painter.warningColor)
         }

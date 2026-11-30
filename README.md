@@ -16,9 +16,9 @@ No GIFs, no Lottie, no image assets. Works in XML Views and Jetpack Compose.
 | Holo radar | `HoloRadarView` | `HoloRadar` | Radar with range rings and labels, degree ticks, HUD corner brackets, a rotating sweep with a fading trail, targeting reticles on fresh contacts, and blips that ping when the sweep reaches them. Six looks, from clean to CRT. |
 | Sci-fi card | `SciFiCardView` | `SciFiCard` | Content card with a cut-corner frame, layered border, accent bands, hazard stripes, target ring and optional grid. Five styles. |
 | Neon button | `NeonButtonView` | `NeonButton` | Button in six styles (outline, solid, ghost, charge, angled, slab). Cut-corner frame, inner echo line, corner notch marks; pressing it surges the glow and flickers the edge. |
-| Neon progress | `NeonProgressView` | `NeonProgress` | Labeled HUD data bar — square terminal brackets, layered neon fill (soft halo, bright filament core, hot chamfered leading edge), notch ticks, warning colour past a threshold. |
+| Neon progress | `NeonProgressView` | `NeonProgress` | Labeled HUD data bar — square terminal brackets, layered neon fill (soft halo, bright filament core, hot chamfered leading edge), three fill styles (`Slab`/`Cells`/`Hatch`), notch ticks, warning colour past a threshold, ellipsized labels. |
 | Neon badge | `NeonBadgeView` | `NeonBadge` | Hex-framed tag chip in five states (normal, success, warning, danger, muted), with an optional pulsing status dot. |
-| Neon gauge | `NeonGaugeView` | `NeonGauge` | HUD instrument dial — the shared HUD chassis (chamfered panel, scanlines, brackets, traveling light), butt-cap arc with a bright head-cap, ticks on an outer ring, bracketed digital readout fitted inside the dial. Warning colour past a threshold. |
+| Neon gauge | `NeonGaugeView` | `NeonGauge` | HUD instrument dial — the shared HUD chassis (chamfered panel, scanlines, brackets, traveling light), three dial styles (`Dial`/`Ring`/`Burst`), butt-cap arc with a bright head-cap, ticks on an outer ring, bracketed digital readout fitted inside the dial. Warning colour past a threshold. |
 | Neon alert | `NeonAlertView` | `NeonAlert` | HUD notification block in four severities (info, success, warning, danger) — cut-corner frame with corner brackets, a severity glyph column on the leading edge, scanline texture, optional marching hazard strip and trailing chevrons. |
 
 Both versions of each component call the same painter class, so they render identically.
@@ -319,7 +319,7 @@ Colours default to the theme palette. A disabled button is dimmed and ignores pr
 
 ## Neon progress
 
-A labeled HUD data bar: square terminal brackets open the track, the fill is a layered neon slab — a soft halo around an angular fill with a bright filament running down its middle and a hot chamfered leading edge pushing into the track — notch ticks hang from the top rail, a monospace label sits on the left and a zero-padded percentage on the right. Above the warning threshold the bar turns to the warning colour (default 85%) and breathes. `segmented` swaps the continuous fill for a 20-cell LED bank, each cell glowing behind its own halo, whose newest segment flickers.
+A labeled HUD data bar: square terminal brackets open the track, the fill is a layered neon slab — a soft halo around an angular fill with a bright filament running down its middle and a hot chamfered leading edge pushing into the track — notch ticks hang from the top rail, a monospace label sits on the left and a zero-padded percentage on the right. Above the warning threshold the bar turns to the warning colour (default 85%) and breathes. Three fill styles via `style`: `Slab` (default, the layered slab), `Cells` (a 20-cell LED bank, each cell glowing behind its own halo, newest segment flickering — also reachable through the legacy `segmented` flag), and `Hatch` (vertical dash blocks marching toward a bright arrowhead at the leading edge). Long labels are ellipsized so they never collide with the percentage readout.
 
 ```xml
 <com.boyoffi9.scifikit.NeonProgressView
@@ -336,7 +336,7 @@ NeonProgress(
 )
 ```
 
-The fill animates to new values. XML attributes: `sfLabel`, `sfProgress` (0–1), `sfWarningAt` (default 0.85), `sfTicks` (default 8, 0 hides them), `sfShowPercent` (default true), `sfProgressSegmented` (default false), `sfAccentColor`, `sfWarningColor`. Compose adds `barHeight`, `warningAt`, `segmented` and per-colour overrides. The view reports the label and current percent to screen readers.
+The fill animates to new values. XML attributes: `sfLabel`, `sfProgress` (0–1), `sfWarningAt` (default 0.85), `sfTicks` (default 8, 0 hides them), `sfShowPercent` (default true), `sfProgressSegmented` (default false), `sfProgressStyle` (`slab`/`cells`/`hatch`), `sfAccentColor`, `sfWarningColor`. Compose adds `barHeight`, `warningAt`, `segmented`, `style` (`NeonProgressPainter.FillStyle`) and per-colour overrides. The view reports the label and current percent to screen readers.
 
 ## Neon badge
 
@@ -363,7 +363,7 @@ XML attributes: `sfText`, `sfState` (`normal`/`success`/`warning`/`danger`/`mute
 
 ## Neon gauge
 
-A HUD instrument dial on one arc engine: a full-ring readout (`sweepDegrees = 360`), a 300° speedometer dial with major ticks, or any arc in between. The dial sits on the shared HUD chassis — a chamfered panel with scanlines, corner brackets and a traveling light segment; the fill arc carries a bright head-cap at its leading edge and the ticks sit on an outer ring between the arc and the panel frame. Three readouts — `Percent` (zero-padded `072`), `Value` (the raw value over `maxValue`) and `None` — render bracket-flanked in big mono, with the unit label small under. Past the warning threshold (default 85%) the fill, chassis glow and head-cap all turn to the warning colour, so a redlining speedometer goes red on its own.
+A HUD instrument dial on one arc engine: a full-ring readout (`sweepDegrees = 360`), a 300° speedometer dial with major ticks, or any arc in between. Three dial styles via `style`: `Dial` (default — butt-cap arc with a bright head-cap and ticks on an outer ring), `Ring` (a thinner minimal ring, no ticks or readout brackets), and `Burst` (a radial spoke burst around the readout; spokes inside the progress sector burn bright, the newest one flickers). The dial sits on the shared HUD chassis — a chamfered panel with scanlines, corner brackets and a traveling light segment — and three readouts — `Percent` (zero-padded `072`), `Value` (the raw value over `maxValue`) and `None` — render bracket-flanked in big mono, with the unit label small under. Past the warning threshold (default 85%) the fill, chassis glow and head-cap all turn to the warning colour, so a redlining speedometer goes red on its own.
 
 ```xml
 <com.boyoffi9.scifikit.NeonGaugeView
@@ -399,7 +399,7 @@ NeonGauge(
 )
 ```
 
-The arc animates to new values (Compose tweens; the view eases on its own). XML attributes: `sfGaugeValue` (0–1 progress), `sfGaugeValue2` (raw value), `sfUnit`, `sfReadout` (`percent`/`value`/`none`), `sfGaugeSweep` (30–360), `sfGaugeTicks`, `sfGaugeWarningAt`, `sfAccentColor`. Compose adds per-colour overrides and `strokeWidth`. The gauge reports its current percent (or value) to screen readers.
+The arc animates to new values (Compose tweens; the view eases on its own). XML attributes: `sfGaugeValue` (0–1 progress), `sfGaugeValue2` (raw value), `sfUnit`, `sfReadout` (`percent`/`value`/`none`), `sfGaugeSweep` (30–360), `sfGaugeTicks`, `sfGaugeStyle` (`dial`/`ring`/`burst`), `sfGaugeWarningAt`, `sfAccentColor`. Compose adds per-colour overrides, `strokeWidth` and `style` (`NeonGaugePainter.DialStyle`). The gauge reports its current percent (or value) to screen readers.
 
 ## Neon alert
 
@@ -429,7 +429,7 @@ NeonAlert(
 )
 ```
 
-The hazard strip marches while animating and freezes with animations off. XML attributes: `sfAlertText`, `sfSeverity` (`info`/`success`/`warning`/`danger`), `sfAlertFilled`, `sfAlertIcon`, `sfAlertChevrons`, `sfAlertHazard` (0–0.3 of the height, 0 is off), `sfAlertScanlines`, `sfAccentColor`. Compose overrides every severity colour individually. The view reads as "<severity> alert: <text>" to screen readers.
+The hazard strip marches while animating and freezes with animations off. Long messages are ellipsized at the frame edge (leaving room for trailing chevrons), so text never runs past the cut corner. XML attributes: `sfAlertText`, `sfSeverity` (`info`/`success`/`warning`/`danger`), `sfAlertFilled`, `sfAlertIcon`, `sfAlertChevrons`, `sfAlertHazard` (0–0.3 of the height, 0 is off), `sfAlertScanlines`, `sfAccentColor`. Compose overrides every severity colour individually. The view reads as "<severity> alert: <text>" to screen readers.
 
 ## Theming
 

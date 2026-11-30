@@ -39,6 +39,7 @@ fun NeonProgress(
     warningAt: Float = 0.85f,
     ticks: Int = 8,
     segmented: Boolean = false,
+    style: NeonProgressPainter.FillStyle = NeonProgressPainter.FillStyle.Slab,
 ) {
     val density = LocalDensity.current
     val glow = LocalSciFiPalette.current.glow
@@ -64,6 +65,7 @@ fun NeonProgress(
     painter.ticks = ticks
     painter.warning = warningAt
     painter.segmented = segmented
+    painter.style = style
     painter.animate = false // painter-side easing off; Compose drives the tween
 
     val desc = if (showPercent) "$label ${(progress * 100).roundToInt()}%" else label

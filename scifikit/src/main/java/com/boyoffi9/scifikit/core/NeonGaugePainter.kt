@@ -18,6 +18,9 @@ class NeonGaugePainter {
 
     enum class Readout { Percent, Value, None }
 
+    enum class DialStyle { Dial, Ring, Burst }
+    var style: DialStyle = DialStyle.Dial
+
     var progress: Float = 0f          // 0..1, clamped
     var value: Float = 0f             // shown when readout == Value
     var maxValue: Float = 100f
@@ -112,45 +115,52 @@ class NeonGaugePainter {
         val start = if (sweep < 360f) startDegrees - gapDeg / 2f else startDegrees
         arc.set(cx - rad, cy - rad, cx + rad, cy + rad)
 
-        // Track arc: hard-edged, no rounded caps.
-        trackPaint.strokeWidth = s
-        trackPaint.color = withAlpha(trackColor, 0.30f)
-        canvas.drawArc(arc, start, sweep, false, trackPaint)
+        if (style == DialStyle.Burst) {
+            drawBurst(canvas, cx, cy, rad, show, color, nowMs)
+        } else {
+            // Track arc: hard-edged, no rounded caps. The Ring style runs a
+            // thinner line than the Dial style.
+            trackPaint.strokeWidth = if (style == DialStyle.Ring) s * 0.55f else s
+            trackPaint.color = withAlpha(trackColor, 0.30f)
+            canvas.drawArc(arc, start, sweep, false, trackPaint)
 
-        // Fill arc with a bright head-cap: a short, brighter segment along the arc
-        // at the leading edge. No wedge, no needle — instrument caps, not arrows.
-        if (show > 0f) {
-            fillPaint.strokeWidth = s
-            fillPaint.color = withAlpha(color, 0.9f * glow)
-            canvas.drawArc(arc, start, sweep * show, false, fillPaint)
-            fillPaint.strokeWidth = s * 2.2f
-            fillPaint.color = withAlpha(color, 0.10f * glow)
-            canvas.drawArc(arc, start, sweep * show, false, fillPaint)
+            // Fill arc with a bright head-cap: a short, brighter segment along
+            // the arc at the leading edge. No wedge, no needle — instrument
+            // caps, not arrows.
+            if (show > 0f) {
+                fillPaint.strokeWidth = trackPaint.strokeWidth
+                fillPaint.color = withAlpha(color, 0.9f * glow)
+                canvas.drawArc(arc, start, sweep * show, false, fillPaint)
+                fillPaint.strokeWidth = trackPaint.strokeWidth * 2.2f
+                fillPaint.color = withAlpha(color, 0.10f * glow)
+                canvas.drawArc(arc, start, sweep * show, false, fillPaint)
 
-            val headDeg = start + sweep * show
-            val cap = min(9f, sweep / 8f)
-            fillPaint.strokeWidth = s * 1.7f
-            fillPaint.color = mixColors(color, 0xFFFFFFFF.toInt(), 0.45f)
-            canvas.drawArc(arc, headDeg - cap / 2f, cap, false, fillPaint)
-        }
+                val headDeg = start + sweep * show
+                val cap = min(9f, sweep / 8f)
+                fillPaint.strokeWidth = trackPaint.strokeWidth * 1.7f
+                fillPaint.color = mixColors(color, 0xFFFFFFFF.toInt(), 0.45f)
+                canvas.drawArc(arc, headDeg - cap / 2f, cap, false, fillPaint)
+            }
 
-        // Major ticks on an outside ring between the track and the panel frame:
-        // thin, accent-tinted, never crossing the arc or reaching the readout.
-        if (ticks > 1) {
-            tickPaint.strokeWidth = s * 0.5f
-            tickPaint.color = withAlpha(color, 0.55f * glow)
-            val inner = rad + s * 1.1f
-            val outer = min(rad + s * 2.3f, min(r - cx, cy - t) - s * 0.4f)
-            if (outer > inner) {
-                for (i in 0 until ticks) {
-                    val angle = Math.toRadians((start + sweep * i / (ticks - 1)).toDouble())
-                    val cosA = Math.cos(angle).toFloat()
-                    val sinA = Math.sin(angle).toFloat()
-                    canvas.drawLine(
-                        cx + inner * cosA, cy + inner * sinA,
-                        cx + outer * cosA, cy + outer * sinA,
-                        tickPaint,
-                    )
+            // Major ticks on an outside ring between the track and the panel
+            // frame: thin, accent-tinted, never crossing the arc or reaching
+            // the readout. Dial style only — Ring stays minimal.
+            if (style == DialStyle.Dial && ticks > 1) {
+                tickPaint.strokeWidth = s * 0.5f
+                tickPaint.color = withAlpha(color, 0.55f * glow)
+                val inner = rad + s * 1.1f
+                val outer = min(rad + s * 2.3f, min(r - cx, cy - t) - s * 0.4f)
+                if (outer > inner) {
+                    for (i in 0 until ticks) {
+                        val angle = Math.toRadians((start + sweep * i / (ticks - 1)).toDouble())
+                        val cosA = Math.cos(angle).toFloat()
+                        val sinA = Math.sin(angle).toFloat()
+                        canvas.drawLine(
+                            cx + inner * cosA, cy + inner * sinA,
+                            cx + outer * cosA, cy + outer * sinA,
+                            tickPaint,
+                        )
+                    }
                 }
             }
         }
@@ -179,22 +189,24 @@ class NeonGaugePainter {
             }
             textPaint.color = textColor
             canvas.drawText(label, cx, midY, textPaint)
-            // Square brackets flanking the digits.
-            val labelW = textPaint.measureText(label)
-            val bracketH = textH * 0.62f
-            val bracketInset = labelW / 2f + textH * 0.30f
-            framePaint.strokeWidth = s * 0.7f
-            framePaint.color = withAlpha(color, 0.8f * glow)
-            val byTop = midY - textH * 0.42f
-            val byBot = midY + fm.descent * 0.9f
-            // left bracket [
-            canvas.drawLine(cx - bracketInset, byTop, cx - bracketInset, byBot, framePaint)
-            canvas.drawLine(cx - bracketInset, byTop, cx - bracketInset + textH * 0.18f, byTop, framePaint)
-            canvas.drawLine(cx - bracketInset, byBot, cx - bracketInset + textH * 0.18f, byBot, framePaint)
-            // right bracket ]
-            canvas.drawLine(cx + bracketInset, byTop, cx + bracketInset, byBot, framePaint)
-            canvas.drawLine(cx + bracketInset, byTop, cx + bracketInset - textH * 0.18f, byTop, framePaint)
-            canvas.drawLine(cx + bracketInset, byBot, cx + bracketInset - textH * 0.18f, byBot, framePaint)
+            // Square brackets flanking the digits. Ring style stays minimal.
+            if (style != DialStyle.Ring) {
+                val labelW = textPaint.measureText(label)
+                val bracketH = textH * 0.62f
+                val bracketInset = labelW / 2f + textH * 0.30f
+                framePaint.strokeWidth = s * 0.7f
+                framePaint.color = withAlpha(color, 0.8f * glow)
+                val byTop = midY - textH * 0.42f
+                val byBot = midY + fm.descent * 0.9f
+                // left bracket [
+                canvas.drawLine(cx - bracketInset, byTop, cx - bracketInset, byBot, framePaint)
+                canvas.drawLine(cx - bracketInset, byTop, cx - bracketInset + textH * 0.18f, byTop, framePaint)
+                canvas.drawLine(cx - bracketInset, byBot, cx - bracketInset + textH * 0.18f, byBot, framePaint)
+                // right bracket ]
+                canvas.drawLine(cx + bracketInset, byTop, cx + bracketInset, byBot, framePaint)
+                canvas.drawLine(cx + bracketInset, byTop, cx + bracketInset - textH * 0.18f, byTop, framePaint)
+                canvas.drawLine(cx + bracketInset, byBot, cx + bracketInset - textH * 0.18f, byBot, framePaint)
+            }
         }
 
         if (unit.isNotEmpty()) {
@@ -204,7 +216,52 @@ class NeonGaugePainter {
         }
     }
 
+    /**
+     * Burst dial: a radial spoke burst around the readout, the twin-dial
+     * mockup's right gauge. Spokes sweep the full circle; spokes inside the
+     * progress sector burn bright, the rest sit dim. No arc, no track.
+     */
+    private fun drawBurst(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        rad: Float,
+        show: Float,
+        color: Int,
+        nowMs: Long,
+    ) {
+        val s = strokePx
+        val spokes = maxOf(24, ticks * 3)
+        val inner = rad * 0.55f
+        val outer = rad * 0.96f
+        val litEnd = (spokes * show.coerceIn(0f, 1f)).toInt()
+        for (i in 0 until spokes) {
+            val angle = Math.toRadians((i * 360.0 / spokes - 90.0))
+            val cosA = Math.cos(angle).toFloat()
+            val sinA = Math.sin(angle).toFloat()
+            val isLit = i < litEnd
+            val isHead = isLit && i == litEnd - 1
+            // The newest spoke flickers on a short cycle, like the LED banks.
+            val a = when {
+                isHead -> 0.6f + 0.4f * ((nowMs % HEAD_PERIOD_MS) / HEAD_PERIOD_MS.toFloat())
+                isLit -> 0.9f
+                else -> 0.16f
+            } * glow
+            tickPaint.strokeWidth = s * (if (isLit) 0.8f else 0.4f)
+            tickPaint.color = withAlpha(if (isLit) color else trackColor, a)
+            canvas.drawLine(
+                cx + inner * cosA, cy + inner * sinA,
+                cx + outer * cosA, cy + outer * sinA,
+                tickPaint,
+            )
+        }
+    }
+
     private fun formatValue(v: Float): String =
         if (v >= 1000f || v == v.toLong().toFloat()) "%04d".format(v.toInt())
         else "%04.1f".format(v)
+
+    private companion object {
+        const val HEAD_PERIOD_MS = 700L
+    }
 }

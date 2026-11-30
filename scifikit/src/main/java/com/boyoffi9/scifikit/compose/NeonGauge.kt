@@ -35,6 +35,7 @@ fun NeonGauge(
     readout: Readout = Readout.Percent,
     sweepDegrees: Float = 300f,
     ticks: Int = 0,
+    style: NeonGaugePainter.DialStyle = NeonGaugePainter.DialStyle.Dial,
     warningAt: Float = 0.85f,
     textSize: TextUnit = 34.sp,
     strokeWidth: Dp = 8.dp,
@@ -60,6 +61,7 @@ fun NeonGauge(
     painter.readout = readout
     painter.sweepDegrees = sweepDegrees
     painter.ticks = ticks
+    painter.style = style
     painter.warning = warningAt
     painter.accentColor = accentColor.toArgb()
     painter.warningColor = warningColor.toArgb()

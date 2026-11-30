@@ -1,5 +1,6 @@
 package com.boyoffi9.scifikit.core
 
+import android.text.TextUtils
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -203,17 +204,23 @@ class NeonAlertPainter {
             }
         }
 
-        // Label, indented past the glyph column with a small gap.
+        // Label, indented past the glyph column with a small gap. Ellipsized to
+        // the room between the glyph column and the frame edge so a long
+        // message clips with a tail instead of running past the cut corner.
         var textX = l + colW + s * 0.6f + textH * 0.55f
+        val cw = textH * 0.34f
+        val chevronsW = if (chevrons) cw * 3.3f else 0f
+        val availW = r - textX - s * 2f - chevronsW
+        val shownText = if (availW > 0f)
+            TextUtils.ellipsize(text.uppercase(), textPaint, availW, TextUtils.TruncateAt.END).toString()
+        else ""
         textPaint.textAlign = Paint.Align.LEFT
         textPaint.color = labelColor
-        canvas.drawText(text.uppercase(), textX, baseline, textPaint)
+        canvas.drawText(shownText, textX, baseline, textPaint)
 
         // Trailing chevrons, drawn only when the label leaves room for them.
         if (chevrons) {
-            val cw = textH * 0.34f
-            val chevronsW = cw * 3.3f
-            if (textX + textPaint.measureText(text.uppercase()) + chevronsW < r) {
+            if (textX + textPaint.measureText(shownText) + chevronsW < r) {
                 chevronPaint.strokeWidth = s
                 chevronPaint.color = withAlpha(color, 0.8f * glow)
                 var x = r - cw * 2.2f

@@ -31,6 +31,10 @@ class NeonGaugeView @JvmOverloads constructor(
         get() = painter.unit
         set(value) { painter.unit = value; invalidate() }
 
+    var style: NeonGaugePainter.DialStyle
+        get() = painter.style
+        set(value) { painter.style = value; invalidate() }
+
     init {
         setWillNotDraw(false)
         val density = context.resources.displayMetrics.density
@@ -55,6 +59,11 @@ class NeonGaugeView @JvmOverloads constructor(
             }
             painter.sweepDegrees = getFloat(R.styleable.NeonGaugeView_sfGaugeSweep, painter.sweepDegrees)
             painter.ticks = getInt(R.styleable.NeonGaugeView_sfGaugeTicks, painter.ticks)
+            painter.style = when (getInt(R.styleable.NeonGaugeView_sfGaugeStyle, 0)) {
+                1 -> NeonGaugePainter.DialStyle.Ring
+                2 -> NeonGaugePainter.DialStyle.Burst
+                else -> NeonGaugePainter.DialStyle.Dial
+            }
             painter.warning = getFloat(R.styleable.NeonGaugeView_sfGaugeWarningAt, painter.warning)
             painter.accentColor = getColor(R.styleable.NeonGaugeView_sfAccentColor, painter.accentColor)
         }

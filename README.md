@@ -19,6 +19,7 @@ No GIFs, no Lottie, no image assets. Works in XML Views and Jetpack Compose.
 | Neon progress | `NeonProgressView` | `NeonProgress` | Labeled HUD data bar — square terminal brackets, layered neon fill (soft halo, bright filament core, hot chamfered leading edge), three fill styles (`Slab`/`Cells`/`Hatch`), notch ticks, warning colour past a threshold, ellipsized labels. |
 | Neon badge | `NeonBadgeView` | `NeonBadge` | Hex-framed tag chip in five states (normal, success, warning, danger, muted), with an optional pulsing status dot. |
 | Neon gauge | `NeonGaugeView` | `NeonGauge` | HUD instrument dial — the shared HUD chassis (chamfered panel, scanlines, brackets, traveling light), three dial styles (`Dial`/`Ring`/`Burst`), butt-cap arc with a bright head-cap, ticks on an outer ring, bracketed digital readout fitted inside the dial. Warning colour past a threshold. |
+| Sparkline HUD | `SparklineHudView` | `SparklineHud` | Telemetry graph on the shared HUD chassis — glowing polyline (or `Area` fill / `Bars` columns) over faint grid rows, sweeping reveal on first draw, pulsing head dot with a monospace readout of the latest sample, optional warning threshold line. Feed samples from code (`setData`/`push`) or Compose state. |
 | Neon alert | `NeonAlertView` | `NeonAlert` | HUD notification block in four severities (info, success, warning, danger) — cut-corner frame with corner brackets, a severity glyph column on the leading edge, scanline texture, optional marching hazard strip and trailing chevrons. |
 
 Both versions of each component call the same painter class, so they render identically.
@@ -400,6 +401,45 @@ NeonGauge(
 ```
 
 The arc animates to new values (Compose tweens; the view eases on its own). XML attributes: `sfGaugeValue` (0–1 progress), `sfGaugeValue2` (raw value), `sfUnit`, `sfReadout` (`percent`/`value`/`none`), `sfGaugeSweep` (30–360), `sfGaugeTicks`, `sfGaugeStyle` (`dial`/`ring`/`burst`), `sfGaugeWarningAt`, `sfAccentColor`. Compose adds per-colour overrides, `strokeWidth` and `style` (`NeonGaugePainter.DialStyle`). The gauge reports its current percent (or value) to screen readers.
+
+## Sparkline HUD
+
+A telemetry graph in the same chassis. Views:
+
+```xml
+<com.boyoffi9.scifikit.SparklineHudView
+    android:layout_width="match_parent"
+    android:layout_height="96dp"
+    app:sfLabel="CPU LOAD"
+    app:sfUnit="%"
+    app:sfMinValue="0"
+    app:sfMaxValue="100"
+    app:sfWarningAt="85"
+    app:sfSparkStyle="area" />
+```
+
+Set the samples from code — replace the window or push one sliding sample:
+
+```kotlin
+view.setData(floatArrayOf(0.2f, 0.4f, 0.9f))
+view.push(newValue)
+```
+
+Compose:
+
+```kotlin
+SparklineHud(
+    data = samples,
+    label = "CPU LOAD",
+    unit = "%",
+    minValue = 0f,
+    maxValue = 1f,
+    warning = 0.85f,
+    style = SparklineHudPainter.Style.Area,
+)
+```
+
+Styles: `Line` (glowing polyline), `Area` (line plus faded fill), `Bars` (columns). The sweep respects the system animation setting; with animations off the graph draws complete and calm. XML attributes: `sfLabel`, `sfUnit`, `sfGridRows`, `sfMinValue`/`sfMaxValue`, `sfWarningAt`, `sfSparkStyle` (`line`/`area`/`bars`), `sfSparkSamples`/`sfSparkSeed` (demo wave for previews), `sfAccentColor`, `sfWarningColor`.
 
 ## Neon alert
 

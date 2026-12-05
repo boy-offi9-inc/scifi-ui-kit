@@ -134,7 +134,7 @@
     <declare-styleable name="NeonProgressView">
         <attr name="sfLabel" format="string" />
         <attr name="sfProgress" format="float" />
-        <attr name="sfWarningAt" format="float" />
+        <attr name="sfWarningAt" />
         <attr name="sfTicks" format="integer" />
         <attr name="sfShowPercent" format="boolean" />
         <attr name="sfAccentColor" />
@@ -181,6 +181,24 @@
         </attr>
         <attr name="sfGaugeWarningAt" format="float" />
         <attr name="sfAccentColor" />
+    </declare-styleable>
+
+    <declare-styleable name="SparklineHudView">
+        <attr name="sfLabel" />
+        <attr name="sfUnit" />
+        <attr name="sfGridRows" format="integer" />
+        <attr name="sfMinValue" format="float" />
+        <attr name="sfMaxValue" format="float" />
+        <attr name="sfWarningAt" />
+        <attr name="sfSparkSamples" format="integer" />
+        <attr name="sfSparkSeed" format="float" />
+        <attr name="sfSparkStyle">
+            <enum name="line" value="0" />
+            <enum name="area" value="1" />
+            <enum name="bars" value="2" />
+        </attr>
+        <attr name="sfAccentColor" />
+        <attr name="sfWarningColor" />
     </declare-styleable>
 
     <declare-styleable name="NeonAlertView">

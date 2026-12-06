@@ -91,8 +91,10 @@ fun SparklineHud(
                 drawIntoCanvas { painter.draw(it.nativeCanvas, size.width, size.height, 0L) }
             },
     ) { _, constraints ->
-        val w = constraints.maxWidth
+        // unbounded width (wrap-content parents) would throw on layout() — fall back to a sane default
+        val defaultW = with(density) { 280.dp.toPx() }.toInt()
+        val w = if (constraints.hasBoundedWidth) constraints.maxWidth else defaultW
         val h = with(density) { height.toPx() }.toInt()
-        layout(w, h) {}
+        layout(w.coerceAtLeast(0), h.coerceAtLeast(0)) {}
     }
 }

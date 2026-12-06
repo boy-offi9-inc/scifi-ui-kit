@@ -22,7 +22,6 @@ class SparklineHudView @JvmOverloads constructor(
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
     private val painter = SparklineHudPainter()
-    private var ticking = false
 
     /** Replace the whole series. */
     fun setData(values: FloatArray) {
@@ -116,11 +115,8 @@ class SparklineHudView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         painter.draw(canvas, width.toFloat(), height.toFloat(), SystemClock.uptimeMillis())
-        if (painter.isAnimating() && !ticking) {
-            ticking = true
-            postInvalidateOnAnimation()
-        } else if (!painter.isAnimating()) {
-            ticking = false
-        }
+        // re-arm every animating frame — a one-shot post freezes the sweep
+        // whenever no other invalidation (ticker, layout) happens to fire
+        if (painter.isAnimating()) postInvalidateOnAnimation()
     }
 }

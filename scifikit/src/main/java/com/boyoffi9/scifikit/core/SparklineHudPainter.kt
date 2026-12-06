@@ -175,7 +175,7 @@ class SparklineHudPainter {
 
         if (style == Style.Area) {
             fillPaint.shader = fillShader
-            fillPaint.alpha = (90 * vis).toInt().coerceIn(0, 90)
+            fillPaint.alpha = (140 * vis).toInt().coerceIn(0, 140)
             canvas.drawPath(fillPath, fillPaint)
         }
 
@@ -256,7 +256,7 @@ class SparklineHudPainter {
         fillPath.close()
         fillShader = LinearGradient(
             0f, top, 0f, bottom,
-            (accentColor and 0x00FFFFFF) or (0x50 shl 24).toInt(),
+            (accentColor and 0x00FFFFFF) or (0x66 shl 24).toInt(),
             (accentColor and 0x00FFFFFF) or (0x00 shl 24).toInt(),
             Shader.TileMode.CLAMP,
         )

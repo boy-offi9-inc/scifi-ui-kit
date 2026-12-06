@@ -99,6 +99,12 @@ class SparklineHudPainter {
         reveal = if (animate) 0f else 1f
     }
 
+    /** Data-only refresh: rebuild geometry but keep the current reveal —
+     *  used by sliding pushes so a live graph never re-sweeps. */
+    fun dataChanged() {
+        geometryDirty = true
+    }
+
     fun draw(canvas: Canvas, width: Float, height: Float, nowMs: Long) {
         if (data.size < 2) return
         if (reveal < 0f) reveal = if (animate) 0f else 1f
@@ -114,10 +120,11 @@ class SparklineHudPainter {
         // panel chassis
         frame.draw(canvas, width, height, nowMs)
 
-        val top = textSizePx * 1.5f
-        val bottom = height - textSizePx * 1.1f
-        val left = 8f
-        val right = width - 8f
+        val pad = textSizePx * 0.8f
+        val top = textSizePx * 1.6f
+        val bottom = height - textSizePx * 1.2f
+        val left = pad
+        val right = width - pad
         val plotH = max(bottom - top, 1f)
         val plotW = max(right - left, 1f)
 
@@ -218,16 +225,17 @@ class SparklineHudPainter {
         val text = valueText + if (unit.isNotEmpty()) " $unit" else ""
         readoutPaint.color = textColor
         readoutPaint.textSize = textSizePx * 0.78f
-        canvas.drawText(text, right, top - textSizePx * 0.35f, readoutPaint)
+        canvas.drawText(text, right, top - textSizePx * 0.5f, readoutPaint)
     }
 
     // -- geometry caching ---------------------------------------------------
 
     private fun rebuildGeometry(width: Float, height: Float) {
-        val top = textSizePx * 1.5f
-        val bottom = height - textSizePx * 1.1f
-        rebuildPath(8f, width - 8f, top, max(bottom - top, 1f), data.size)
-        rebuildFill(width, top, bottom)
+        val top = textSizePx * 1.6f
+        val bottom = height - textSizePx * 1.2f
+        val pad = textSizePx * 0.8f
+        rebuildPath(pad, width - pad, top, max(bottom - top, 1f), data.size)
+        rebuildFill(width - 2f * pad, top, bottom, pad)
     }
 
     private fun rebuildPath(left: Float, right: Float, top: Float, plotH: Float, visible: Int) {
@@ -242,12 +250,12 @@ class SparklineHudPainter {
         }
     }
 
-    private fun rebuildFill(width: Float, top: Float, bottom: Float) {
+    private fun rebuildFill(width: Float, top: Float, bottom: Float, pad: Float) {
         if (style != Style.Area) return
         fillPath.reset()
         val n = data.size
-        val left = 8f
-        val span = width - 16f
+        val left = pad
+        val span = width
         fillPath.moveTo(left, bottom)
         for (i in 0 until n) {
             fillPath.lineTo(left + span * i / (n - 1).coerceAtLeast(1), valueToY(data[i], top, bottom - top))

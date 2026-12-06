@@ -26,7 +26,7 @@ class SparklineHudView @JvmOverloads constructor(
     /** Replace the whole series. */
     fun setData(values: FloatArray) {
         painter.data = values
-        painter.invalidateData()
+        painter.dataChanged()
         invalidate()
     }
 
@@ -42,7 +42,7 @@ class SparklineHudView @JvmOverloads constructor(
         System.arraycopy(old, 1, next, 0, n - 1)
         next[n - 1] = value
         painter.data = next
-        painter.invalidateData()
+        painter.dataChanged()
         invalidate()
     }
 

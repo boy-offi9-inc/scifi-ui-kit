@@ -17,7 +17,6 @@ class NeonBadgeView @JvmOverloads constructor(
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
     private val painter = NeonBadgePainter()
-    private var ticking = false
 
     var text: String
         get() = painter.text
@@ -66,11 +65,8 @@ class NeonBadgeView @JvmOverloads constructor(
         super.onDraw(canvas)
         painter.draw(canvas, width.toFloat(), height.toFloat(), SystemClock.uptimeMillis())
         val animating = painter.isAnimating()
-        if (animating && !ticking) {
-            ticking = true
-            postInvalidateOnAnimation()
-        } else if (!animating) {
-            ticking = false
-        }
+        // re-arm every animating frame — a one-shot post freezes the pulse
+        // whenever no other invalidation happens to fire
+        if (animating) postInvalidateOnAnimation()
     }
 }

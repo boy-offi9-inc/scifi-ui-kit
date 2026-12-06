@@ -17,7 +17,6 @@ class NeonGaugeView @JvmOverloads constructor(
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
     private val painter = NeonGaugePainter()
-    private var ticking = false
 
     var progress: Float
         get() = painter.progress
@@ -73,11 +72,8 @@ class NeonGaugeView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         painter.draw(canvas, width.toFloat(), height.toFloat(), SystemClock.uptimeMillis())
-        if (painter.isAnimating() && !ticking) {
-            ticking = true
-            postInvalidateOnAnimation()
-        } else if (!painter.isAnimating()) {
-            ticking = false
-        }
+        // re-arm every animating frame — a one-shot post freezes the sweep
+        // whenever no other invalidation happens to fire
+        if (painter.isAnimating()) postInvalidateOnAnimation()
     }
 }

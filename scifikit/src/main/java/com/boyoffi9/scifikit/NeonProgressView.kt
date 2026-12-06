@@ -16,7 +16,6 @@ class NeonProgressView @JvmOverloads constructor(
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
     private val painter = NeonProgressPainter()
-    private var ticking = false
 
     var label: String
         get() = painter.label
@@ -81,11 +80,8 @@ class NeonProgressView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         painter.draw(canvas, width.toFloat(), height.toFloat(), SystemClock.uptimeMillis())
-        if (painter.isAnimating() && !ticking) {
-            ticking = true
-            postInvalidateOnAnimation()
-        } else if (!painter.isAnimating()) {
-            ticking = false
-        }
+        // re-arm every animating frame — a one-shot post freezes the sweep
+        // whenever no other invalidation happens to fire
+        if (painter.isAnimating()) postInvalidateOnAnimation()
     }
 }
